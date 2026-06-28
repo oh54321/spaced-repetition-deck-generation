@@ -82,3 +82,31 @@ def build_tree(decks: list[Deck]) -> list[Node]:
         key=lambda nid: by_id[nid]["name"].lower(),
     )
     return [nest(r) for r in roots]
+
+
+def find_decks(decks: list[Deck], query: str) -> list[Node]:
+    q = query.strip().lower()
+    by_id = build_index(decks)
+    out = [
+        {"id": n["id"], "name": n["name"], "path": n["path"], "depth": n["depth"]}
+        for n in by_id.values()
+        if q in n["name"].lower()
+    ]
+    out.sort(key=lambda d: d["path"].lower())
+    return out
+
+
+def deck_path(decks: list[Deck], deck_id: str) -> Node | None:
+    by_id = build_index(decks)
+    if deck_id not in by_id:
+        return None
+    chain: list[Node] = []
+    cur: str | None = deck_id
+    seen: set[str] = set()
+    while cur and cur not in seen:
+        seen.add(cur)
+        n = by_id[cur]
+        chain.append({"id": n["id"], "name": n["name"]})
+        cur = n["parent_id"]
+    chain.reverse()
+    return {"id": deck_id, "path": by_id[deck_id]["path"], "ancestors": chain}

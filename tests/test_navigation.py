@@ -48,3 +48,34 @@ def test_build_index_survives_cycles():
     ]
     idx = navigation.build_index(decks)
     assert set(idx) == {"x", "y"}  # returns without hanging
+
+
+def _sample():
+    return [
+        {"id": "root", "name": "Flashcards"},
+        {"id": "lang", "name": "Languages", "parent-id": "root"},
+        {"id": "ind", "name": "Indonesian", "parent-id": "lang"},
+        {"id": "jp", "name": "Japanese", "parent-id": "lang"},
+    ]
+
+
+def test_find_decks_substring_case_insensitive():
+    hits = navigation.find_decks(_sample(), "ind")
+    assert [h["id"] for h in hits] == ["ind"]
+    assert hits[0]["path"] == "Flashcards/Languages/Indonesian"
+
+
+def test_find_decks_sorted_by_path():
+    hits = navigation.find_decks(_sample(), "a")  # matches Flashcards, Languages, Japanese
+    paths = [h["path"] for h in hits]
+    assert paths == sorted(paths, key=str.lower)
+
+
+def test_deck_path_returns_ancestor_chain():
+    r = navigation.deck_path(_sample(), "ind")
+    assert r["path"] == "Flashcards/Languages/Indonesian"
+    assert [a["name"] for a in r["ancestors"]] == ["Flashcards", "Languages", "Indonesian"]
+
+
+def test_deck_path_missing_returns_none():
+    assert navigation.deck_path(_sample(), "nope") is None
