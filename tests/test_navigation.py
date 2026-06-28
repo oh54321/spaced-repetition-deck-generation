@@ -85,6 +85,11 @@ def test_deck_path_missing_returns_none():
 def test_deck_path_excludes_trashed():
     decks = [
         {"id": "root", "name": "Flashcards"},
-        {"id": "trashed", "name": "Trashed Deck", "parent-id": "root", "trashed?": "2026-01-01T00:00:00Z"},
+        {
+            "id": "trashed",
+            "name": "Trashed Deck",
+            "parent-id": "root",
+            "trashed?": "2026-01-01T00:00:00Z",
+        },
     ]
     assert navigation.deck_path(decks, "trashed") is None
