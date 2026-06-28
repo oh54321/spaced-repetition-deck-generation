@@ -290,3 +290,16 @@ def test_empty_response_returns_empty_dict():
     c = _client(h)
     result = c.delete_deck("d1")
     assert result == {}
+
+
+def test_list_cards_sends_limit():
+    captured = {}
+
+    def h(r):
+        captured["url"] = str(r.url)
+        return httpx.Response(200, json={"docs": [], "bookmark": None})
+
+    c = _client(h)
+    c.list_cards(deck_id="d1", limit=100)
+    assert "limit=100" in captured["url"]
+    assert "deck-id=d1" in captured["url"]

@@ -123,12 +123,19 @@ class MochiClient:
         return self.update_deck(deck_id, **{"trashed?": iso_timestamp})
 
     # cards
-    def list_cards(self, deck_id: str | None = None, bookmark: str | None = None) -> dict[str, Any]:
+    def list_cards(
+        self,
+        deck_id: str | None = None,
+        bookmark: str | None = None,
+        limit: int | None = None,
+    ) -> dict[str, Any]:
         params: dict[str, str] = {}
         if deck_id:
             params["deck-id"] = deck_id
         if bookmark:
             params["bookmark"] = bookmark
+        if limit is not None:
+            params["limit"] = str(limit)
         return self._request("GET", "/cards/", params=params)  # type: ignore[no-any-return]
 
     def get_card(self, card_id: str) -> dict[str, Any]:
