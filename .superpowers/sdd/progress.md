@@ -14,3 +14,4 @@ Plan: docs/superpowers/plans/2026-06-28-deck-navigation-and-placement.md
 - Task 9: complete (128 passed, mypy clean, ruff clean after E501 wrap)
 - Task 10: complete (editable reinstall OK; 36 tools registered; server builds)
 - Task 11: live-verified against real Mochi (tree=405, Flashcards/Indonesian=70 children, find/path OK); interactive /mcp reload pending USER
+Final whole-branch review: READY TO MERGE (no Critical/Important; 3 deferred accepted; 2 new minors non-blocking: push.py tag-clear edge case, memo-under-cycles cosmetic)
