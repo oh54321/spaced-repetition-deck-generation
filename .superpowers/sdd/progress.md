@@ -3,14 +3,14 @@
 Branch: feat/deck-navigation-placement
 Plan: docs/superpowers/plans/2026-06-28-deck-navigation-and-placement.md
 
-- Task 1: navigation.build_index/build_tree — pending
-- Task 2: navigation.find_decks/deck_path — pending
-- Task 3: list_cards limit — pending
-- Task 4: nav tools + pagination — pending
-- Task 5: generate_deck placement — pending
-- Task 6: browse_decks + quickstart — pending
-- Task 7: deck_clarifier placement — pending
-- Task 8: rewrite SKILL.md — pending
-- Task 9: full suite + lint — pending
-- Task 10: install + offline smoke — pending
-- Task 11: client reload + live check — pending
+- Task 1: complete (commits aa3e736..2b59581, review clean; MINOR deferred: build_tree.nest cycle guard)
+- Task 2: complete (commits 2b59581..5921016, review clean after test-fix; mypy clean)
+- Task 3: complete (commits 5921016..df9c1bb, review clean)
+- Task 4: complete (commits df9c1bb..6f1de57, review clean; MINORS deferred: deck_tree double-traversal, no list_cards limit-passthrough test)
+- Task 5: complete (commit 8fbc13e, verified grep TREE_OK/PLACEMENT_OK + registry)
+- Task 6: complete (commit f577286, verified grep OK + registry)
+- Task 7: complete (commit 13f0515, verified grep OK + registry)
+- Task 8: complete (commit 12491f8, verified CLEAN + PLACEMENT_OK)
+- Task 9: complete (128 passed, mypy clean, ruff clean after E501 wrap)
+- Task 10: complete (editable reinstall OK; 36 tools registered; server builds)
+- Task 11: live-verified against real Mochi (tree=405, Flashcards/Indonesian=70 children, find/path OK); interactive /mcp reload pending USER
