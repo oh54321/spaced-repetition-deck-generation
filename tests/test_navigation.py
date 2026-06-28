@@ -63,6 +63,7 @@ def test_find_decks_substring_case_insensitive():
     hits = navigation.find_decks(_sample(), "ind")
     assert [h["id"] for h in hits] == ["ind"]
     assert hits[0]["path"] == "Flashcards/Languages/Indonesian"
+    assert all(set(h) == {"id", "name", "path", "depth"} for h in hits)
 
 
 def test_find_decks_sorted_by_path():
@@ -79,3 +80,11 @@ def test_deck_path_returns_ancestor_chain():
 
 def test_deck_path_missing_returns_none():
     assert navigation.deck_path(_sample(), "nope") is None
+
+
+def test_deck_path_excludes_trashed():
+    decks = [
+        {"id": "root", "name": "Flashcards"},
+        {"id": "trashed", "name": "Trashed Deck", "parent-id": "root", "trashed?": "2026-01-01T00:00:00Z"},
+    ]
+    assert navigation.deck_path(decks, "trashed") is None
