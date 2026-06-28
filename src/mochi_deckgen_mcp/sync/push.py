@@ -71,7 +71,14 @@ def push_deck(
             mapping.cards[name] = {"id": r["id"], "content_hash": digest}
             created += 1
         elif prev["content_hash"] != digest:
-            mochi_client.update_card(prev["id"], content=content, manual_tags=card.tags or None)
+            # NOTE: client.update_card forwards kwargs straight to the JSON body, so
+            # field names must already be in Mochi's kebab-case form ("manual-tags",
+            # not "manual_tags"). create_card does this mapping internally, but the
+            # update path does not — passing manual_tags=... here yields a 422.
+            update_fields: dict[str, Any] = {"content": content}
+            if card.tags:
+                update_fields["manual-tags"] = card.tags
+            mochi_client.update_card(prev["id"], **update_fields)
             mapping.cards[name] = {"id": prev["id"], "content_hash": digest}
             updated += 1
 

@@ -1,47 +1,41 @@
 ---
 name: deck-generation
-description: Generate a Mochi/Anki flashcard deck from a topic. Use when the user asks to make a deck, create flashcards, or build study material. Runs an interactive clarify → plan → research → generate → verify → export pipeline using parallel subagents.
+description: Generate a Mochi flashcard deck from a topic. Use when the user asks to make a deck, create flashcards, or build study material. Runs an interactive place → clarify → plan → research → generate → verify → sync pipeline using parallel subagents and the deckgen MCP tools.
 ---
 
 # Deck generation
 
-You produce a flashcard deck in `decks/raw/<Name>/` and exports in `decks/exported/<Name>/`. The repo root is the current working directory.
+Decks are authored locally under the deckgen decks root (`raw/<Path>/`) and synced to Mochi. Deck names may contain slashes to nest (e.g. `Flashcards/Languages/Indonesian`); on push, missing ancestors are auto-created so the Mochi hierarchy mirrors the local path.
 
 ## Stage 1 — fixed questions
-
-Ask the user, in order:
-1. Description of the deck (topic + scope).
+Ask, in order:
+1. Description (topic + scope).
 2. Size (integer; default 50).
-3. Export format(s): any of `mochi`, `anki`, `markdown`, `csv`, or `all`. Default `mochi`.
+3. Single deck or a tree of subdecks?
 
-## Stage 2 — follow-ups
+## Stage 2 — placement
+1. Call `mochi_deck_tree`; render it indented by `depth`.
+2. Suggest a full placement PATH inferred from the topic — reuse an existing branch when one fits, else propose a new path under the most relevant root.
+3. Ask the user to accept or edit the path. The confirmed path is the local deck name (slashes nest).
 
-Read `src/deckgen/prompts/clarifier.md` and ask 2–4 follow-up questions that materially shape the cards. Skip anything implied by the topic.
+## Stage 3 — follow-ups
+Dispatch the DeckClarifier agent (pass the tree + confirmed path). Ask the 2–4 returned questions; apply any placement suggestion it returns.
 
-## Stage 3 — outline + approval
+## Stage 4 — outline + approval
+Dispatch the DeckPlanner agent → one-line-per-card outline. Show it; wait for approve/edit/regenerate.
 
-Read `src/deckgen/prompts/planner.md`. Produce a one-line-per-card outline (NNN. prompt → answer hint). Show it to the user and wait for approval.
+## Stage 5 — create + generate
+1. `local_create_deck` for each leaf path.
+2. Parallel: one WebCardGenerator subagent per outline line → `local_write_card` into the correct deck. Surface any CANNOT_ATOMIZE.
 
-## Stage 4 — research
+## Stage 6 — verify
+1. `local_check_malformed` across all cards; queue malformed for regen.
+2. Parallel CardVerifier on structurally-valid cards. On fail, regen with the critique (cap DECKGEN_DEFAULT_REGEN; atomicity fails bypass the cap).
 
-Read `src/deckgen/prompts/researcher.md`. Use your `web_search` tool to annotate the outline with source facts and optional image URLs. Download images into `decks/raw/<Name>/images/` via `Bash` (`curl` is fine) before generation.
-
-## Stage 5 — parallel generation
-
-Dispatch one `Agent` tool call per card in a single message, `subagent_type: card-generator`. Each subagent writes its file to `decks/raw/<Name>/card-NNN.md`.
-
-## Stage 6 — parallel verification
-
-Dispatch one `Agent` tool call per card with `subagent_type: card-verifier`. On `fail`, regenerate with the verifier's critique (up to 1 retry by default).
-
-## Stage 7 — export
-
-Run `python scripts/export_only.py --name <Name> --format <fmt>` (repeat `--format` for multiple) to produce export files.
-
-Report the final paths to the user.
+## Stage 7 — sync
+Ask to push. On yes → `sync_push_deck` per leaf deck (parents auto-created). Report URLs + counts.
 
 ## Rules
-
-- Refuse to overwrite an existing `decks/raw/<Name>/`. Ask the user to choose a new name or pass overwrite intent.
-- Never invent facts; rely on the research stage.
-- Keep your own messages terse. Show progress concisely.
+- Refuse to overwrite an existing local deck path; ask for a new name or explicit overwrite intent.
+- Never invent facts; rely on the research/generation stage.
+- Keep your own messages terse.

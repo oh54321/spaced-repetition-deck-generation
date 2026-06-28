@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from mochi_deckgen_mcp.config import mochi_api_key
+from mochi_deckgen_mcp.mochi import navigation
 from mochi_deckgen_mcp.mochi.client import MochiClient
 
 _AUTH_HELP = (
@@ -120,11 +121,50 @@ def collect() -> list[dict[str, Any]]:
             return c
         return c.trash_deck(deck_id, _now())
 
-    def mochi_list_cards(deck_id: str | None = None, bookmark: str | None = None) -> Any:
+    def _fetch_all_decks(client: MochiClient) -> list[dict[str, Any]]:
+        docs: list[dict[str, Any]] = []
+        bookmark: str | None = None
+        seen: set[str] = set()
+        while True:
+            resp = client.list_decks(bookmark=bookmark)
+            page = resp.get("docs", [])
+            docs.extend(page)
+            bookmark = resp.get("bookmark")
+            if not page or not bookmark or bookmark in seen:
+                break
+            seen.add(bookmark)
+        return docs
+
+    def mochi_deck_tree() -> Any:
         c = _client_or_err()
         if isinstance(c, dict):
             return c
-        return c.list_cards(deck_id=deck_id, bookmark=bookmark)
+        decks = _fetch_all_decks(c)
+        tree = navigation.build_tree(decks)
+        return {"tree": tree, "count": len(navigation.build_index(decks))}
+
+    def mochi_find_decks(query: str) -> Any:
+        c = _client_or_err()
+        if isinstance(c, dict):
+            return c
+        return navigation.find_decks(_fetch_all_decks(c), query)
+
+    def mochi_deck_path(deck_id: str) -> Any:
+        c = _client_or_err()
+        if isinstance(c, dict):
+            return c
+        result = navigation.deck_path(_fetch_all_decks(c), deck_id)
+        if result is None:
+            return _err(f"Deck not found (or trashed): {deck_id}")
+        return result
+
+    def mochi_list_cards(
+        deck_id: str | None = None, bookmark: str | None = None, limit: int | None = None
+    ) -> Any:
+        c = _client_or_err()
+        if isinstance(c, dict):
+            return c
+        return c.list_cards(deck_id=deck_id, bookmark=bookmark, limit=limit)
 
     def mochi_get_card(card_id: str) -> Any:
         c = _client_or_err()
@@ -243,6 +283,21 @@ def collect() -> list[dict[str, Any]]:
         _t("mochi_update_deck", mochi_update_deck, "Update a Mochi deck (name and/or parent)."),
         _t("mochi_delete_deck", mochi_delete_deck, "Hard-delete a Mochi deck."),
         _t("mochi_trash_deck", mochi_trash_deck, "Soft-delete (trash) a Mochi deck."),
+        _t(
+            "mochi_deck_tree",
+            mochi_deck_tree,
+            "Full Mochi deck hierarchy as a nested tree (paginates all decks; excludes trashed).",
+        ),
+        _t(
+            "mochi_find_decks",
+            mochi_find_decks,
+            "Find decks whose name contains a substring; returns id + full path.",
+        ),
+        _t(
+            "mochi_deck_path",
+            mochi_deck_path,
+            "Breadcrumb (root->leaf ancestors) and full path for a deck id.",
+        ),
         _t("mochi_list_cards", mochi_list_cards, "List Mochi cards (optionally filtered by deck)."),
         _t("mochi_get_card", mochi_get_card, "Get a Mochi card by id."),
         _t("mochi_create_card", mochi_create_card, "Create a Mochi card."),
